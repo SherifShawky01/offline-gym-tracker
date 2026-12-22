@@ -4,9 +4,9 @@ A workout tracker that is one HTML file. The plan, the form videos and the whole
 that file, so it works in a basement gym with no signal, no account and no install.
 
 <p>
-<img src="media/plan.png" width="260" alt="Choosing a day">
-<img src="media/sets.png" width="260" alt="Logging sets">
-<img src="media/settings.png" width="260" alt="Settings and backup">
+<img src="media/plan.png" width="32%" alt="Choosing a day">
+<img src="media/sets.png" width="32%" alt="Logging sets">
+<img src="media/settings.png" width="32%" alt="Settings and backup">
 </p>
 
 `HTML` · `CSS` · vanilla `JavaScript` · no framework, no build step, no dependencies
