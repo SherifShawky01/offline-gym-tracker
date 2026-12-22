@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0f17">
+<title>Gym Plan</title>
+
+<!-- ============================================================
+     EMBEDDED VIDEOS  — filled in by the app's "Save app file".
+     Shape: {"chest":"data:video/mp4;base64,...", ...}
+     ============================================================ -->
+<script id="gymVideos" type="application/json">{}</script>
+
+<!-- ============================================================
+     EMBEDDED TRAINING LOG — every session you've saved, baked
+     into this file so it travels with it.
+     ============================================================ -->
+<script id="gymData" type="application/json">{"v":2,"updated":0,"history":[],"active":{}}</script>
+
+<style>
+:root{
+  --bg:#0b0f17; --bg2:#111726; --card:#151c2c; --card2:#1a2234; --line:#243049;
+  --txt:#e8edf7; --dim:#8a97b1; --dim2:#5e6b85;
+  --ok:#22c07a; --accent:#f59e0b; --danger:#ef4444; --c:#f59e0b;
+  --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.4;overscroll-behavior-y:none;
+  padding-bottom:env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none;
+}
+input,select{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{display:none;min-height:100vh}
+.screen.on{display:block}
+
+/* ---------- HOME ---------- */
+.hero{
+  padding:calc(env(safe-area-inset-top) + 26px) 20px 22px;
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(245,158,11,.20), transparent 60%),
+    radial-gradient(120% 90% at 95% 10%, rgba(34,211,238,.16), transparent 55%), var(--bg);
+  border-bottom:1px solid var(--line);position:relative;
+}
+.hero h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.6px}
+.hero p{margin:6px 0 0;color:var(--dim);font-size:13.5px}
+.gear{position:absolute;top:calc(env(safe-area-inset-top) + 22px);right:16px;
+  width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+.split{margin-top:16px;display:flex;gap:6px;flex-wrap:wrap;
+  font-size:11px;color:var(--dim2);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.split span{background:rgba(255,255,255,.05);border:1px solid var(--line);padding:4px 9px;border-radius:99px}
+.wrap{padding:16px 14px 40px;max-width:640px;margin:0 auto;transition:padding-bottom .25s ease}
+body.resting .wrap{padding-bottom:150px}
+.sec-title{font-size:11.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim2);
+  font-weight:800;margin:22px 4px 10px}
+.sec-title:first-child{margin-top:6px}
+
+.daycard{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 16px 16px 18px;margin-bottom:10px;overflow:hidden;
+  transition:transform .12s ease, background .12s ease}
+.daycard:active{transform:scale(.985);background:var(--card2)}
+.daycard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.daycard .glow{position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;
+  background:var(--c);opacity:.13;filter:blur(28px);pointer-events:none}
+.dc-main{flex:1;min-width:0}
+.dc-day{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--c)}
+.dc-name{font-size:17.5px;font-weight:700;margin-top:3px;letter-spacing:-.2px}
+.dc-sub{font-size:12.5px;color:var(--dim);margin-top:4px}
+.dc-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0}
+.ring{position:relative;width:46px;height:46px}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:var(--c)}
+.chev{color:var(--dim2);font-size:20px;line-height:1}
+
+.restday{display:flex;align-items:center;gap:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent);
+  border:1px dashed var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+.restday .ico{font-size:20px;opacity:.85}
+.restday b{display:block;font-size:14.5px}
+.restday small{color:var(--dim);font-size:12.5px}
+
+.ghostbtn{display:block;width:100%;text-align:center;padding:13px;border-radius:14px;
+  border:1px solid var(--line);background:var(--card);color:var(--dim);
+  font-size:14px;font-weight:600;margin-top:6px}
+.ghostbtn:active{background:var(--card2)}
+
+/* ---------- HEADERS ---------- */
+.shead{position:sticky;top:0;z-index:30;background:rgba(11,15,23,.92);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 12px 0}
+.shead-row{display:flex;align-items:center;gap:10px}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  background:var(--card);border:1px solid var(--line);font-size:18px;flex-shrink:0}
+.iconbtn:active{background:var(--card2)}
+.shead-t{flex:1;min-width:0}
+.shead-t b{display:block;font-size:16.5px;font-weight:750;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead-t small{color:var(--dim);font-size:11.5px}
+.pbar{height:3px;background:var(--line);margin:10px -12px 0;position:relative;overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;background:var(--c);transition:width .3s ease;box-shadow:0 0 10px var(--c)}
+
+.banner{margin:12px 0 0;padding:10px 13px;border-radius:12px;font-size:12.5px;
+  background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.28);color:#fcd9a0;
+  display:flex;align-items:center;gap:9px}
+.banner button{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.note{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);
+  border:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+.note b{color:var(--txt)}
+
+/* ---------- EXERCISE ---------- */
+.ex{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  margin-top:10px;overflow:hidden;transition:border-color .15s ease}
+.ex.done{border-color:rgba(34,192,122,.45)}
+.ex.open{border-color:var(--c)}
+.ex-head{display:flex;align-items:center;gap:12px;padding:13px 14px;width:100%;text-align:left}
+.ex-num{width:28px;height:28px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;
+  background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--dim)}
+.ex.done .ex-num{background:rgba(34,192,122,.16);border-color:rgba(34,192,122,.45);color:var(--ok)}
+.ex-t{flex:1;min-width:0}
+.ex-name{font-size:15.5px;font-weight:650;letter-spacing:-.1px}
+.ex.done .ex-name{color:var(--dim)}
+.ex-meta{font-size:11.5px;color:var(--dim2);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.tag{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1.5px 6px;font-weight:600}
+.tag.t{color:var(--c);border-color:color-mix(in srgb,var(--c) 40%,var(--line))}
+.tag.pr{color:var(--ok);border-color:rgba(34,192,122,.4);background:rgba(34,192,122,.10)}
+.dots{display:flex;gap:5px;flex-shrink:0;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);transition:all .2s ease}
+.dot.on{background:var(--ok);box-shadow:0 0 8px rgba(34,192,122,.7)}
+
+.ex-body{display:none;padding:2px 12px 13px;border-top:1px solid var(--line)}
+.ex.open .ex-body{display:block}
+.setrow{display:grid;grid-template-columns:32px 1fr 1fr 46px;gap:7px;align-items:center;
+  padding:9px 0;border-bottom:1px solid rgba(36,48,73,.5)}
+.setrow:last-of-type{border-bottom:0}
+.slabel{font-size:11px;font-weight:800;color:var(--dim2);text-align:center}
+.setrow.done .slabel{color:var(--ok)}
+.stepper{display:flex;align-items:center;background:var(--bg2);border:1px solid var(--line);
+  border-radius:11px;overflow:hidden;height:42px}
+.stepper button{width:32px;height:100%;font-size:19px;font-weight:600;color:var(--dim);flex-shrink:0}
+.stepper button:active{background:var(--card2);color:var(--txt)}
+.stepper input{flex:1;min-width:0;width:100%;height:100%;border:0;background:none;color:var(--txt);
+  text-align:center;font-size:15.5px;font-weight:700;font-family:inherit;padding:0;-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper input::placeholder{color:var(--dim2);font-weight:500}
+.stepper .u{font-size:9.5px;color:var(--dim2);padding-right:7px;font-weight:700;letter-spacing:.4px}
+.check{height:42px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:17px;color:var(--dim2);font-weight:700;transition:all .15s ease}
+.check:active{transform:scale(.92)}
+.setrow.done .check{background:var(--ok);border-color:var(--ok);color:#04120a}
+.setrow.done .stepper{border-color:rgba(34,192,122,.3)}
+.hdrs{display:grid;grid-template-columns:32px 1fr 1fr 46px;gap:7px;padding:8px 0 2px}
+.hdrs span{font-size:9.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim2);font-weight:800;text-align:center}
+
+/* previous-weeks strip */
+.prev{margin-top:11px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.prev-h{font-size:9.5px;text-transform:uppercase;letter-spacing:1px;color:var(--dim2);font-weight:800;margin-bottom:7px}
+.prev-r{display:flex;align-items:baseline;gap:9px;font-size:12.5px;padding:3px 0}
+.prev-r .d{color:var(--dim2);font-size:11px;min-width:52px;flex-shrink:0;font-weight:700}
+.prev-r .s{color:var(--dim);font-variant-numeric:tabular-nums}
+.prev-r.best .s{color:var(--ok)}
+.prev-none{font-size:12px;color:var(--dim2)}
+
+.exacts{display:flex;gap:8px;margin-top:11px}
+.exacts button{flex:1;padding:10px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);
+  font-size:12.5px;font-weight:650;color:var(--dim);display:flex;align-items:center;justify-content:center;gap:6px}
+.exacts button:active{background:var(--card2)}
+.exacts .vid{color:var(--c);border-color:color-mix(in srgb,var(--c) 35%,var(--line))}
+
+.finishbtn{width:100%;margin-top:20px;padding:17px;border-radius:15px;font-size:16px;font-weight:750;
+  background:var(--c);color:#0a0d14;letter-spacing:-.2px}
+.finishbtn:active{filter:brightness(.9)}
+.finishbtn.dis{background:var(--card);color:var(--dim2);border:1px solid var(--line)}
+
+/* ---------- REST ---------- */
+.rest{position:fixed;left:0;right:0;bottom:0;z-index:60;transform:translateY(130%);
+  transition:transform .28s cubic-bezier(.2,.8,.3,1);
+  padding:12px 12px calc(12px + env(safe-area-inset-bottom));
+  background:rgba(17,23,38,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+.rest.on{transform:translateY(0)}
+.rest.ding{background:rgba(34,192,122,.16);border-top-color:var(--ok)}
+.rest-row{display:flex;align-items:center;gap:12px;max-width:620px;margin:0 auto}
+.rest-time{font-size:31px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px;min-width:88px}
+.rest-lbl{flex:1;min-width:0;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.9px;font-weight:700}
+.rest-lbl small{display:block;text-transform:none;letter-spacing:0;font-size:12px;color:var(--dim2);font-weight:500;margin-top:2px}
+.rest button{padding:11px 13px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+  font-size:13px;font-weight:700;white-space:nowrap}
+.rest button:active{background:var(--card2)}
+.rest .skip{background:var(--ok);border-color:var(--ok);color:#04120a}
+.rest-bar{height:3px;background:var(--line);border-radius:9px;margin-top:10px;overflow:hidden}
+.rest-bar i{display:block;height:100%;background:var(--ok);transition:width 1s linear}
+
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(4,7,12,.86)}
+.modal.on{display:flex}
+.msheet{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;overflow:hidden;max-height:88vh;display:flex;flex-direction:column}
+.mhead{display:flex;align-items:center;gap:10px;padding:14px}
+.mhead b{flex:1;font-size:15.5px;min-width:0}
+.mbody{padding:0 14px 14px;overflow:auto}
+.mbody video{width:100%;border-radius:12px;background:#000;display:block;max-height:60vh}
+.vfail{padding:18px 14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--dim);line-height:1.6}
+.vfail code{background:var(--bg2);padding:2px 6px;border-radius:5px;color:var(--accent);font-size:12px;word-break:break-all}
+.mtxt{font-size:14px;color:var(--dim);line-height:1.6}
+.mtxt b{color:var(--txt)}
+.mbtns{display:flex;gap:8px;padding:0 14px 14px}
+.mbtns button{flex:1;padding:13px;border-radius:12px;font-size:14px;font-weight:700;
+  background:var(--bg2);border:1px solid var(--line)}
+.mbtns .go{background:var(--ok);border-color:var(--ok);color:#04120a}
+.mbtns .bad{background:var(--danger);border-color:var(--danger);color:#fff}
+
+/* ---------- STATS / HISTORY / SETUP ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:21px;font-weight:800;letter-spacing:-.5px}
+.stat small{font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.hrow{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 14px;
+  margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.hrow .hd{flex:1;min-width:0}
+.hrow .hd b{font-size:14.5px}
+.hrow .hd small{display:block;color:var(--dim2);font-size:12px;margin-top:2px}
+.hrow .hv{text-align:right;font-size:12px;color:var(--dim);white-space:nowrap}
+.hrow .hv b{display:block;color:var(--c);font-size:15px;font-weight:800}
+.empty{text-align:center;color:var(--dim2);font-size:13.5px;padding:44px 20px;line-height:1.7}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.panel h3{margin:0 0 6px;font-size:15.5px;font-weight:700}
+.panel p{margin:0 0 12px;font-size:13px;color:var(--dim);line-height:1.6}
+.panel p b{color:var(--txt)}
+.bigbtn{width:100%;padding:15px;border-radius:13px;font-size:15px;font-weight:750;
+  background:var(--accent);color:#0a0d14;display:block;text-align:center}
+.bigbtn:active{filter:brightness(.9)}
+.bigbtn.sec{background:var(--bg2);border:1px solid var(--line);color:var(--txt);font-weight:650}
+.bigbtn+.bigbtn{margin-top:8px}
+.vidlist{margin:10px 0 0}
+.vrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(36,48,73,.6);font-size:13px}
+.vrow:last-child{border-bottom:0}
+.vrow .k{flex:1;min-width:0;font-weight:600}
+.vrow .sz{font-size:11.5px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.vrow .st{width:20px;text-align:center;font-size:14px}
+.vrow.miss .k{color:var(--dim2);font-weight:500}
+.vrow select{background:var(--bg2);border:1px solid var(--line);color:var(--txt);
+  border-radius:8px;padding:6px;font-size:12px;font-family:inherit}
+.meter{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:12px 0 4px}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .3s ease}
+.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd9a0;
+  border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.6;margin-top:10px}
+.warn b{color:#fff}
+
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:90;
+  background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:10px 18px;
+  font-size:13px;font-weight:600;opacity:0;transition:all .25s ease;pointer-events:none;
+  white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.busy{position:fixed;inset:0;z-index:95;background:rgba(4,7,12,.9);display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
+.busy.on{display:flex}
+.busy .sp{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.busy b{font-size:15px}
+.busy small{color:var(--dim);font-size:12.5px}
+
+/* ---------- CLIP EDITOR ---------- */
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);
+  font-size:12.5px;font-weight:650;color:var(--dim);display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#0a0d14}
+.chip .n{font-size:10px;font-weight:800;opacity:.75}
+.chip.empty{opacity:.4}
+.clipwrap{position:sticky;top:calc(env(safe-area-inset-top) + 56px);z-index:20;
+  background:var(--bg);padding-bottom:10px;margin:0 -14px;padding-left:14px;padding-right:14px}
+.clipvid{width:100%;border-radius:14px;background:#000;display:block;max-height:40vh}
+.clipbar{display:flex;align-items:center;gap:7px;margin-top:9px}
+.clipbar .t{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;min-width:70px;letter-spacing:-.5px}
+.clipbar button{padding:9px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);
+  font-size:12.5px;font-weight:700;flex:1}
+.clipbar button:active{background:var(--card2)}
+.crow{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:9px}
+.crow.set{border-color:rgba(34,192,122,.42)}
+.crow-t{font-size:14px;font-weight:650}
+.crow-t .sub{display:block;color:var(--dim2);font-size:11.5px;font-weight:500;margin-top:3px}
+.crow-b{display:flex;gap:7px;margin-top:10px}
+.crow-b button{flex:1;padding:10px 4px;border-radius:10px;background:var(--bg2);
+  border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--dim)}
+.crow-b button:active{background:var(--card2)}
+.crow-b .mark{color:var(--accent)}
+.crow-b .play{color:var(--ok);flex:0 0 46px}
+.crow-b .clr{flex:0 0 44px;color:var(--dim2)}
+.rangechip{display:inline-block;background:rgba(34,192,122,.12);border:1px solid rgba(34,192,122,.35);
+  color:var(--ok);border-radius:7px;padding:2px 7px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.rangechip.none{background:var(--bg2);border-color:var(--line);color:var(--dim2)}
+.tl{position:relative;height:26px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:8px;margin-top:9px;overflow:hidden}
+.tl .seg{position:absolute;top:0;bottom:0;background:rgba(34,192,122,.22);
+  border-left:2px solid var(--ok);display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;color:var(--ok);overflow:hidden}
+.tl .seg.gap{background:transparent;border-left:0}
+.tl .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);
+  box-shadow:0 0 6px var(--accent);pointer-events:none}
+.tl .hint{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;
+  color:var(--dim2);font-weight:600;letter-spacing:.4px}
+.clipbadge{font-size:10px;font-weight:800;color:var(--ok);letter-spacing:.5px}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<div id="home" class="screen on">
+  <div class="hero">
+    <h1>Gym Plan</h1>
+    <p>Alternating split · tap a set when you finish it</p>
+    <button class="gear" onclick="go('setup')">⚙</button>
+    <div class="split">
+      <span>Thu A</span><span>Fri B</span><span>Sat A</span><span>Sun B</span><span>Break</span><span>Legs</span><span>Break</span>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec-title">Pick your session</div>
+    <div id="dayList"></div>
+    <div class="restday">
+      <div class="ico">🌙</div>
+      <div><b>Break — 1 to 2 days</b><small>No lifting. Resume with the mid-week legs session.</small></div>
+    </div>
+    <button class="ghostbtn" onclick="go('history')">📊&nbsp; Training history</button>
+    <div class="note" style="margin-top:14px">
+      <b>Volume note.</b> A and B days repeat twice weekly, so most accessory work is 2 working sets on purpose.
+      Stop sets with 1–2 reps in reserve. If recovery or joints get worse, cut sets before adding exercises.
+    </div>
+  </div>
+</div>
+
+<!-- ================= SESSION ================= -->
+<div id="session" class="screen">
+  <div class="shead">
+    <div class="shead-row">
+      <button class="iconbtn" onclick="go('home')">←</button>
+      <div class="shead-t"><b id="sTitle"></b><small id="sSub"></small></div>
+      <button class="iconbtn" id="wakeBtn" onclick="toggleWake()">💡</button>
+      <button class="iconbtn" onclick="askReset()">↺</button>
+    </div>
+    <div class="pbar"><i id="sBar" style="width:0%"></i></div>
+  </div>
+  <div class="wrap">
+    <div id="sBanner"></div>
+    <div id="exList"></div>
+    <div id="sNote"></div>
+    <button class="finishbtn dis" id="finBtn" onclick="finishSession()">Finish session</button>
+  </div>
+</div>
+
+<!-- ================= HISTORY ================= -->
+<div id="history" class="screen">
+  <div class="shead">
+    <div class="shead-row">
+      <button class="iconbtn" onclick="go('home')">←</button>
+      <div class="shead-t"><b>History</b><small id="hSub"></small></div>
+      <button class="iconbtn" onclick="go('setup')">⚙</button>
+    </div>
+    <div class="pbar"><i style="width:0"></i></div>
+  </div>
+  <div class="wrap">
+    <div id="hStats"></div>
+    <div id="hList"></div>
+  </div>
+</div>
+
+<!-- ================= SETUP ================= -->
+<div id="setup" class="screen">
+  <div class="shead">
+    <div class="shead-row">
+      <button class="iconbtn" onclick="go('home')">←</button>
+      <div class="shead-t"><b>Setup &amp; saving</b><small id="uSub"></small></div>
+    </div>
+    <div class="pbar"><i style="width:0"></i></div>
+  </div>
+  <div class="wrap">
+
+    <div class="panel">
+      <h3>💾 Save app file</h3>
+      <p>Rebuilds this app with your <b>videos and your whole training log baked inside</b>, then
+         saves it as a new HTML file. Replace your old file with it — everything travels in that one file.</p>
+      <div id="saveInfo"></div>
+      <button class="bigbtn" onclick="saveAppFile()">Save app file</button>
+      <div class="warn">
+        A web page can't overwrite itself on disk — no browser allows that. So this hands you a
+        fresh copy to put in place of the old one. In between saves your progress is kept
+        automatically in the browser, so nothing is ever lost mid-session.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>🎬 Embed videos</h3>
+      <p>Pick your <b>10 mp4 files</b> from Downloads. They get read into the app, then baked into
+         the file when you hit <b>Save app file</b>. Do this once on your PC.</p>
+      <input type="file" id="vidInput" accept="video/*" multiple style="display:none" onchange="onVideoPick(this.files); this.value=''">
+      <button class="bigbtn sec" onclick="document.getElementById('vidInput').click()">Choose video files…</button>
+      <div class="meter"><i id="vMeter" style="width:0%"></i></div>
+      <div class="vidlist" id="vidList"></div>
+    </div>
+
+    <div class="panel">
+      <h3>✂️ Trim clips</h3>
+      <p>Your clips cover several exercises each. Mark <b>where each exercise starts and ends</b>
+         and "Watch form" plays only that part, on a loop. Nothing is re-encoded — the ranges are
+         just remembered.</p>
+      <div id="clipSummary"></div>
+      <button class="bigbtn sec" onclick="go('clips')">Open clip editor</button>
+    </div>
+
+    <div class="panel">
+      <h3>⬆️ Bring in an older gym-plan.html</h3>
+      <p>Already made a file with your videos in it? Pick it here to pull its
+         <b>videos, training log and clip ranges</b> into this copy — no need to re-add anything.</p>
+      <input type="file" id="appInput" accept=".html,text/html" style="display:none" onchange="importAppFile(this.files[0]); this.value=''">
+      <button class="bigbtn sec" onclick="document.getElementById('appInput').click()">Choose gym-plan.html…</button>
+    </div>
+
+    <div class="panel">
+      <h3>🗂 Backup &amp; restore</h3>
+      <p>A small JSON of just your training log — handy as a second copy, or to move your history
+         onto a different phone.</p>
+      <button class="bigbtn sec" onclick="exportJSON()">Export log as JSON</button>
+      <input type="file" id="jsonInput" accept=".json,application/json" style="display:none" onchange="importJSON(this.files[0]); this.value=''">
+      <button class="bigbtn sec" onclick="document.getElementById('jsonInput').click()">Import log from JSON</button>
+    </div>
+
+    <div class="panel">
+      <h3>⚠️ Danger</h3>
+      <p>Wipes every saved session from this browser. The baked-in log inside the file stays put
+         until you save over it.</p>
+      <button class="bigbtn sec" style="color:var(--danger)" onclick="wipeAll()">Erase all history</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CLIP EDITOR ================= -->
+<div id="clips" class="screen">
+  <div class="shead">
+    <div class="shead-row">
+      <button class="iconbtn" onclick="go('setup')">←</button>
+      <div class="shead-t"><b>Trim clips</b><small id="cSub"></small></div>
+    </div>
+    <div class="pbar"><i id="cBar" style="width:0"></i></div>
+  </div>
+  <div class="wrap">
+    <div class="chips" id="clipGroups"></div>
+    <div class="clipwrap">
+      <video id="clipVid" class="clipvid" controls playsinline preload="metadata"></video>
+      <div class="tl" id="clipTL"></div>
+      <div class="clipbar">
+        <div class="t" id="clipT">0:00</div>
+        <button onclick="nudge(-1)">−1s</button>
+        <button onclick="nudge(-0.2)">−0.2</button>
+        <button onclick="nudge(0.2)">+0.2</button>
+        <button onclick="nudge(1)">+1s</button>
+      </div>
+    </div>
+    <div id="clipRows"></div>
+    <div class="note" id="clipHelp"></div>
+  </div>
+</div>
+
+<div class="rest" id="rest">
+  <div class="rest-row">
+    <div class="rest-time" id="rTime">0:00</div>
+    <div class="rest-lbl">Rest<small id="rFor"></small></div>
+    <button onclick="addRest(30)">+30s</button>
+    <button class="skip" onclick="stopRest()">Done</button>
+  </div>
+  <div class="rest-bar"><i id="rBar" style="width:100%"></i></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="msheet">
+    <div class="mhead"><b id="mTitle"></b><button class="iconbtn" onclick="closeModal()">✕</button></div>
+    <div class="mbody" id="mBody"></div>
+    <div class="mbtns" id="mBtns"></div>
+  </div>
+</div>
+
+<div class="busy" id="busy"><div class="sp"></div><b id="busyT">Working…</b><small id="busyS"></small></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   1. PLAN
+   ========================================================= */
+const VGROUPS = ["chest","back","triceps","abs","obliques","shoulder","biceps","traps","forearms","legs"];
+const VLABEL = {
+  chest:"Chest", back:"Back", triceps:"Triceps", abs:"Abs", obliques:"Obliques",
+  shoulder:"Shoulders", biceps:"Biceps", traps:"Traps", forearms:"Forearms", legs:"Legs"
+};
+/* filenames tried when nothing is embedded (videos/ folder next to this file) */
+const VFILES = {
+  chest:["chest.mp4","Chest.mp4"],
+  back:["Back.mp4","back.mp4"],
+  triceps:["Triceps.mp4","triceps.mp4"],
+  abs:["Abs.mp4","Abs + dont forget to obliques.mp4"],
+  obliques:["Obliques.mp4","obliques.mp4"],
+  shoulder:["Shoulder.mp4","Shoulders.mp4"],
+  biceps:["Biceps.mp4","biceps.mp4"],
+  traps:["Traps.mp4","traps.mp4"],
+  forearms:["Forearms.mp4","Forearms + dont forget dead hang.mp4"],
+  legs:["Legs.mp4","Legs + dont forget Seated Semmana.mp4"]
+};
+
+const A_EX = [
+  {n:"Incline Dumbbell Press",  f:"Upper chest",              s:3, r:"6-10",  lo:6,  hi:10, rest:150, v:"chest"},
+  {n:"Lat Pulldown",            f:"Lats",                     s:3, r:"8-12",  lo:8,  hi:12, rest:120, v:"back"},
+  {n:"Flat Dumbbell Press",     f:"Mid chest",                s:2, r:"8-12",  lo:8,  hi:12, rest:120, v:"chest"},
+  {n:"Wide-Grip Cable Row",     f:"Rhomboids + mid-back",     s:2, r:"8-12",  lo:8,  hi:12, rest:105, v:"back"},
+  {n:"Dips",                    f:"Triceps + chest",          s:2, r:"6-12",  lo:6,  hi:12, rest:120, v:"triceps", bw:1},
+  {n:"Single-Arm Dumbbell Row", f:"Lats + mid-back",          s:2, r:"8-12",  lo:8,  hi:12, rest:105, v:"back", side:1},
+  {n:"Rope Crunch",             f:"Rectus abdominis",         s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"abs"},
+  {n:"High-to-Low Cable Fly",   f:"Lower chest",              s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"chest"},
+  {n:"EZ-Bar Skullcrusher",     f:"Triceps — long head",      s:2, r:"8-12",  lo:8,  hi:12, rest:90,  v:"triceps"},
+  {n:"Hanging Leg Raise",       f:"Lower abs emphasis",       s:2, r:"8-15",  lo:8,  hi:15, rest:75,  v:"abs", bw:1},
+  {n:"Cable Rope Pushdown",     f:"Triceps — lateral/medial", s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"triceps"},
+  {n:"Oblique Cable Crunch",    f:"Obliques",                 s:2, r:"10-15", lo:10, hi:15, rest:60,  v:"obliques", side:1},
+  {n:"V-Ups",                   f:"Upper + lower abs",        s:2, r:"8-15",  lo:8,  hi:15, rest:60,  v:"abs", bw:1}
+];
+const B_EX = [
+  {n:"Dumbbell Overhead Press",       f:"Front delts",                  s:3, r:"6-10",  lo:6,  hi:10, rest:150, v:"shoulder"},
+  {n:"EZ-Bar Preacher Curl",          f:"Biceps — short head",          s:2, r:"8-12",  lo:8,  hi:12, rest:90,  v:"biceps"},
+  {n:"Barbell Shrugs",                f:"Upper traps",                  s:2, r:"10",    lo:10, hi:10, rest:90,  v:"traps"},
+  {n:"Dumbbell Lateral Raise",        f:"Side delts",                   s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"shoulder"},
+  {n:"Dumbbell Drag Curl",            f:"Biceps — long head",           s:2, r:"8-12",  lo:8,  hi:12, rest:90,  v:"biceps"},
+  {n:"Incline Dumbbell Row",          f:"Mid traps + rhomboids",        s:2, r:"10",    lo:10, hi:10, rest:90,  v:"traps"},
+  {n:"Chest-Supported DB Front Raise",f:"Front delts",                  s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"shoulder"},
+  {n:"Seated Dumbbell Hammer Curl",   f:"Brachialis + brachioradialis", s:2, r:"8-12",  lo:8,  hi:12, rest:90,  v:"biceps"},
+  {n:"Prone Y's",                     f:"Lower traps",                  s:2, r:"10",    lo:10, hi:10, rest:75,  v:"traps", bw:1},
+  {n:"Seated Face Pull",              f:"Rear delts + upper back",      s:2, r:"12-15", lo:12, hi:15, rest:75,  v:"shoulder"},
+  {n:"Reverse Dumbbell Curl",         f:"Brachioradialis",              s:2, r:"10-15", lo:10, hi:15, rest:75,  v:"forearms"},
+  {n:"Straight-Bar Cable Wrist Curl", f:"Forearm flexors",              s:2, r:"12-20", lo:12, hi:20, rest:52,  v:"forearms"},
+  {n:"Cable Reverse Wrist Curl",      f:"Forearm extensors",            s:2, r:"12-20", lo:12, hi:20, rest:52,  v:"forearms"},
+  {n:"Dead Hang",                     f:"Grip strength",                s:3, r:"30-60 sec", lo:30, hi:60, rest:75, v:"forearms", unit:"sec", bw:1, step:5}
+];
+const L_EX = [
+  {n:"Smith Squat",        f:"Quads + glutes",                 s:3, r:"5-10",  lo:5,  hi:10, rest:150, v:"legs"},
+  {n:"Romanian Deadlift",  f:"Hamstrings + glutes + low back", s:3, r:"5-10",  lo:5,  hi:10, rest:150, v:"legs"},
+  {n:"Seated Leg Curl",    f:"Hamstrings",                     s:3, r:"10-15", lo:10, hi:15, rest:90,  v:"legs"},
+  {n:"Leg Extension",      f:"Quads",                          s:3, r:"10-15", lo:10, hi:15, rest:90,  v:"legs"},
+  {n:"Hip Abduction",      f:"Glute med/min + abductors",      s:2, r:"15-20", lo:15, hi:20, rest:60,  v:"legs"},
+  {n:"Hip Adduction",      f:"Adductors / inner thigh",        s:2, r:"15-20", lo:15, hi:20, rest:60,  v:"legs"},
+  {n:"Standing Calf Raise",f:"Gastrocnemius",                  s:4, r:"10-15", lo:10, hi:15, rest:75,  v:"legs"},
+  {n:"Seated Calf Raise",  f:"Soleus",                         s:3, r:"10-15", lo:10, hi:15, rest:75,  v:"legs"}
+];
+const NOTE_A = "<b>Order matters.</b> Chest and back alternate so each side recovers while you work the other. Use the full rest on the incline press, pulldown and dips.";
+const NOTE_B = "<b>Dead hang stays last</b> — grip fatigue would wreck your curls, rows and shrugs if you did it early.";
+const NOTE_L = "<b>Fast pairing after the heavy work:</b> Seated Leg Curl ↔ Leg Extension · Hip Abduction ↔ Hip Adduction · Standing Calf ↔ Seated Calf.";
+
+const DAYS = [
+  {id:"thuA", day:"Thursday", name:"Day A — Push/Pull",  sub:"Chest + Back + Triceps + Abs",         ex:A_EX, c:"#f59e0b", note:NOTE_A},
+  {id:"friB", day:"Friday",   name:"Day B — Delts/Arms", sub:"Shoulders + Biceps + Traps + Forearms",ex:B_EX, c:"#22d3ee", note:NOTE_B},
+  {id:"satA", day:"Saturday", name:"Day A — Repeat",     sub:"Chest + Back + Triceps + Abs",         ex:A_EX, c:"#fb923c", note:NOTE_A},
+  {id:"sunB", day:"Sunday",   name:"Day B — Repeat",     sub:"Shoulders + Biceps + Traps + Forearms",ex:B_EX, c:"#38bdf8", note:NOTE_B},
+  {id:"legs", day:"Mid-week", name:"Legs + Lower Back",  sub:"Quads + Hams + Glutes + Calves",       ex:L_EX, c:"#a78bfa", note:NOTE_L}
+];
+const DAY_BY_ID = {}; DAYS.forEach(d => DAY_BY_ID[d.id] = d);
+
+/* =========================================================
+   2. DATA  — baked-in file data merged with browser autosave
+   ========================================================= */
+const LS_KEY = "gymplan.v2";
+let DB = emptyDB();
+let VID = {};          // group -> data URI (embedded)
+let VID_URL = {};      // group -> object URL (lazy)
+
+function emptyDB(){ return {v:2, updated:0, history:[], active:{}, clips:{}}; }
+function payload(){ return {v:2, updated:DB.updated, history:DB.history, active:DB.active, clips:DB.clips}; }
+
+function readTag(id, fallback){
+  try{
+    const t = document.getElementById(id).textContent.trim();
+    return t ? JSON.parse(t) : fallback;
+  }catch(e){ return fallback; }
+}
+function safeJSON(o){ return JSON.stringify(o).replace(/</g, "\\u003c"); }
+
+/* union two logs: history deduped by id, active kept per-day by whichever is further along */
+function mergeDB(a, b){
+  const out = {v:2, updated:Math.max(a.updated||0, b.updated||0), history:[], active:{}, clips:{}};
+  /* clip ranges: newer file wins per exercise */
+  const older = (a.updated||0) > (b.updated||0) ? b : a;
+  const newer = older === a ? b : a;
+  out.clips = Object.assign({}, older.clips || {}, newer.clips || {});
+  const seen = {};
+  (a.history||[]).concat(b.history||[]).forEach(h => {
+    if(!h || !h.id) return;
+    if(!seen[h.id]){ seen[h.id] = 1; out.history.push(h); }
+  });
+  out.history.sort((x,y) => (y.ts||0) - (x.ts||0));
+
+  const ids = {};
+  Object.keys(a.active||{}).forEach(k => ids[k]=1);
+  Object.keys(b.active||{}).forEach(k => ids[k]=1);
+  Object.keys(ids).forEach(k => {
+    const x = (a.active||{})[k], y = (b.active||{})[k];
+    if(!x){ out.active[k] = y; return; }
+    if(!y){ out.active[k] = x; return; }
+    if(x.date !== y.date){ out.active[k] = (x.date > y.date) ? x : y; return; }
+    out.active[k] = (countDone(x) >= countDone(y)) ? x : y;
+  });
+  return out;
+}
+function countDone(sess){
+  let n = 0;
+  Object.keys(sess.sets || {}).forEach(k => (sess.sets[k]||[]).forEach(s => { if(s.d) n++; }));
+  return n;
+}
+
+function boot(){
+  const baked = readTag("gymData", emptyDB());
+  let ls = emptyDB();
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) ls = JSON.parse(raw);
+  }catch(e){}
+  DB = mergeDB(baked, ls);
+  if(!DB.clips) DB.clips = {};
+  VID = readTag("gymVideos", {});
+}
+function save(){
+  DB.updated = Date.now();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch(e){ toast("⚠️ Browser storage full — use Save app file"); }
+}
+boot();
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+function niceDate(s){
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d) ? s : d.toLocaleDateString(undefined,{day:"numeric", month:"short"});
+}
+function longDate(s){
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d) ? s : d.toLocaleDateString(undefined,{weekday:"short", day:"numeric", month:"short"});
+}
+
+/* ---- previous-weeks lookup, keyed by EXERCISE NAME ----
+   Name-keyed on purpose: Thursday A and Saturday A are the same
+   workout, so "last time" should span both days.                */
+function prevFor(name, limit){
+  const out = [];
+  for(let i=0;i<DB.history.length && out.length < (limit||99); i++){
+    const h = DB.history[i];
+    const sets = h.ex && h.ex[name];
+    if(sets && sets.length) out.push({date:h.date, ts:h.ts, sets});
+  }
+  return out;
+}
+function setScore(s){
+  const w = parseFloat(s.w) || 0, r = parseFloat(s.r) || 0;
+  return w > 0 ? w * r : r;
+}
+function bestOf(sets){ return sets.reduce((m,s) => Math.max(m, setScore(s)), 0); }
+function fmtSets(sets, unit){
+  return sets.map(s => {
+    const r = (s.r === "" || s.r == null) ? "–" : s.r;
+    return (s.w !== "" && s.w != null && parseFloat(s.w) > 0 ? s.w + "×" : "") + r + (unit === "sec" ? "s" : "");
+  }).join("  ·  ");
+}
+
+/* =========================================================
+   3. SESSION STATE
+   ========================================================= */
+function blank(day){
+  const sets = {};
+  day.ex.forEach((e,i) => {
+    sets[i] = [];
+    for(let k=0;k<e.s;k++) sets[i].push({d:false, w:"", r:""});
+  });
+  return {date: todayStr(), sets};
+}
+function sessionFor(day){
+  let s = DB.active[day.id];
+  if(!s || !s.sets){ s = blank(day); DB.active[day.id] = s; return s; }
+  day.ex.forEach((e,i) => {
+    if(!Array.isArray(s.sets[i])) s.sets[i] = [];
+    while(s.sets[i].length < e.s) s.sets[i].push({d:false,w:"",r:""});
+    s.sets[i].length = e.s;
+  });
+  return s;
+}
+function dayProgress(day){
+  const s = DB.active[day.id];
+  let total = 0, done = 0;
+  day.ex.forEach((e,i) => {
+    total += e.s;
+    ((s && s.sets && s.sets[i]) || []).forEach(x => { if(x.d) done++; });
+  });
+  return {done, total, pct: total ? done/total : 0, date: s && s.date};
+}
+
+/* =========================================================
+   4. NAVIGATION
+   ========================================================= */
+let CUR = null, OPEN = -1;
+
+function go(screen, dayId){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  document.getElementById(screen).classList.add("on");
+  window.scrollTo(0,0);
+  if(screen === "session"){
+    CUR = DAY_BY_ID[dayId];
+    document.documentElement.style.setProperty("--c", CUR.c);
+    OPEN = firstUndone();
+    renderSession();
+  }else{
+    stopRest(); releaseWake();
+    document.documentElement.style.setProperty("--c", "#f59e0b");
+  }
+  if(screen === "home")    renderHome();
+  if(screen === "history") renderHistory();
+  if(screen === "setup")   renderSetup();
+  if(screen === "clips")   renderClips(); else pauseClipVid();
+  history.pushState({screen, dayId}, "", "");
+}
+window.addEventListener("popstate", e => {
+  if(closeModalIfOpen()){ history.pushState(e.state || {screen:"home"}, "", ""); return; }
+  const s = (e.state && e.state.screen) || "home";
+  document.querySelectorAll(".screen").forEach(x => x.classList.remove("on"));
+  document.getElementById(s).classList.add("on");
+  if(s === "session" && e.state.dayId){
+    CUR = DAY_BY_ID[e.state.dayId];
+    document.documentElement.style.setProperty("--c", CUR.c);
+    renderSession();
+  }else{
+    stopRest(); releaseWake();
+    if(s === "home") renderHome();
+    if(s === "history") renderHistory();
+    if(s === "setup") renderSetup();
+    if(s === "clips") renderClips(); else pauseClipVid();
+  }
+});
+history.replaceState({screen:"home"}, "", "");
+
+/* =========================================================
+   5. HOME
+   ========================================================= */
+function renderHome(){
+  document.getElementById("dayList").innerHTML = DAYS.map(d => {
+    const p = dayProgress(d);
+    const C = 2*Math.PI*19, off = C * (1 - p.pct);
+    const stale = p.done > 0 && p.date !== todayStr();
+    return `
+    <button class="daycard" style="--c:${d.c}" onclick="go('session','${d.id}')">
+      <div class="glow"></div>
+      <div class="dc-main">
+        <div class="dc-day">${d.day}</div>
+        <div class="dc-name">${d.name}</div>
+        <div class="dc-sub">${d.sub} · ${d.ex.length} exercises${stale ? " · <span style='color:"+d.c+"'>in progress "+niceDate(p.date)+"</span>" : ""}</div>
+      </div>
+      <div class="dc-right">
+        <div class="ring">
+          <svg width="46" height="46">
+            <circle cx="23" cy="23" r="19" fill="none" stroke="#243049" stroke-width="4"/>
+            <circle cx="23" cy="23" r="19" fill="none" stroke="${d.c}" stroke-width="4" stroke-linecap="round"
+              stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+          </svg>
+          <b>${p.done}/${p.total}</b>
+        </div>
+      </div>
+      <div class="chev">›</div>
+    </button>`;
+  }).join("");
+}
+
+/* =========================================================
+   6. SESSION
+   ========================================================= */
+function firstUndone(){
+  const s = sessionFor(CUR);
+  for(let i=0;i<CUR.ex.length;i++) if(s.sets[i].some(x => !x.d)) return i;
+  return -1;
+}
+function renderSession(){
+  const s = sessionFor(CUR), p = dayProgress(CUR);
+  document.getElementById("sTitle").textContent = CUR.name;
+  document.getElementById("sSub").textContent   = CUR.day + " · " + CUR.sub;
+  document.getElementById("sBar").style.width   = (p.pct*100).toFixed(1) + "%";
+  document.getElementById("sBanner").innerHTML =
+    (p.done > 0 && s.date !== todayStr())
+      ? `<div class="banner">⏳ Unfinished session from ${longDate(s.date)}
+           <button onclick="askReset()">Start fresh</button></div>` : "";
+  document.getElementById("sNote").innerHTML = `<div class="note">${CUR.note}</div>`;
+  const fin = document.getElementById("finBtn");
+  fin.className = "finishbtn" + (p.done ? "" : " dis");
+  fin.textContent = (p.done === p.total && p.total) ? "✓ Finish session" : `Finish session (${p.done}/${p.total} sets)`;
+  document.getElementById("exList").innerHTML = CUR.ex.map((e,i) => exHTML(e,i,s)).join("");
+}
+
+function exHTML(e, i, s){
+  const arr = s.sets[i];
+  const all = arr.every(x => x.d);
+  const isOpen = OPEN === i;
+  const unit = e.unit === "sec" ? "sec" : "reps";
+  const prev = prevFor(e.n, 4);
+  const last = prev[0];
+  const dots = arr.map(x => `<i class="dot${x.d ? " on":""}"></i>`).join("");
+
+  let body = "";
+  if(isOpen){
+    const step = e.step || 1;
+    const rows = arr.map((x,k) => {
+      const ls = last && last.sets[k];
+      return `
+      <div class="setrow${x.d ? " done":""}" id="row-${i}-${k}">
+        <div class="slabel">${x.d ? "✓" : k+1}</div>
+        <div class="stepper">
+          <button onclick="bump(${i},${k},'w',-2.5)">−</button>
+          <input type="number" inputmode="decimal" step="0.5"
+                 placeholder="${ls && ls.w !== "" ? ls.w : (e.bw ? "bw" : "–")}"
+                 value="${x.w}" oninput="setVal(${i},${k},'w',this.value)" onfocus="this.select()">
+          <span class="u">KG</span>
+          <button onclick="bump(${i},${k},'w',2.5)">+</button>
+        </div>
+        <div class="stepper">
+          <button onclick="bump(${i},${k},'r',-${step})">−</button>
+          <input type="number" inputmode="numeric" step="${step}"
+                 placeholder="${ls && ls.r !== "" ? ls.r : e.lo}"
+                 value="${x.r}" oninput="setVal(${i},${k},'r',this.value)" onfocus="this.select()">
+          <span class="u">${unit.toUpperCase()}</span>
+          <button onclick="bump(${i},${k},'r',${step})">+</button>
+        </div>
+        <button class="check" onclick="toggleSet(${i},${k})">${x.d ? "✓" : "○"}</button>
+      </div>`;
+    }).join("");
+
+    const bestEver = prevFor(e.n, 99).reduce((m,p) => Math.max(m, bestOf(p.sets)), 0);
+    const prevHTML = prev.length
+      ? prev.map(p => {
+          const isBest = bestEver > 0 && bestOf(p.sets) >= bestEver;
+          return `<div class="prev-r${isBest ? " best":""}">
+                    <span class="d">${niceDate(p.date)}</span>
+                    <span class="s">${fmtSets(p.sets, e.unit)}${isBest ? "  ★" : ""}</span>
+                  </div>`;
+        }).join("")
+      : `<div class="prev-none">Nothing logged yet — this session becomes your baseline.</div>`;
+
+    body = `
+      <div class="ex-body">
+        <div class="hdrs"><span>Set</span><span>Weight</span><span>${unit}</span><span></span></div>
+        ${rows}
+        <div class="prev">
+          <div class="prev-h">Previous weeks${prev.length > 3 ? " · last 4" : ""}</div>
+          ${prevHTML}
+        </div>
+        <div class="exacts">
+          <button class="vid" onclick="event.stopPropagation();openVideo('${e.v}','${esc(e.n)}')">▶ Watch form</button>
+          <button onclick="event.stopPropagation();startRest(${e.rest},'${esc(e.n)}')">⏱ Rest ${fmt(e.rest)}</button>
+        </div>
+      </div>`;
+  }
+
+  const lastTag = (!isOpen && last)
+    ? `<span class="tag">last ${fmtSets(last.sets.slice(0,1), e.unit)}</span>` : "";
+
+  return `
+  <div class="ex${all ? " done":""}${isOpen ? " open":""}">
+    <button class="ex-head" onclick="toggleOpen(${i})">
+      <div class="ex-num">${all ? "✓" : i+1}</div>
+      <div class="ex-t">
+        <div class="ex-name">${e.n}</div>
+        <div class="ex-meta">
+          <span class="tag t">${e.s} × ${e.r}</span>
+          ${e.side ? '<span class="tag">per side</span>' : ""}
+          ${lastTag}
+        </div>
+      </div>
+      <div class="dots">${dots}</div>
+    </button>
+    ${body}
+  </div>`;
+}
+
+function toggleOpen(i){
+  OPEN = (OPEN === i) ? -1 : i;
+  renderSession();
+  if(OPEN === i){
+    const el = document.querySelectorAll("#exList .ex")[i];
+    if(el) setTimeout(() => el.scrollIntoView({behavior:"smooth", block:"center"}), 60);
+  }
+}
+function setVal(i,k,field,val){ sessionFor(CUR).sets[i][k][field] = val; save(); }
+function bump(i,k,field,delta){
+  const s = sessionFor(CUR), e = CUR.ex[i], cur = s.sets[i][k][field];
+  let base;
+  if(cur !== ""){ base = parseFloat(cur); }
+  else{
+    const last = prevFor(e.n, 1)[0];
+    const ls = last && last.sets[k];
+    base = (ls && ls[field] !== "" && ls[field] != null) ? parseFloat(ls[field])
+         : (field === "r" ? e.lo : 0);
+  }
+  if(isNaN(base)) base = 0;
+  let next = Math.round(Math.max(0, base + delta) * 100) / 100;
+  s.sets[i][k][field] = String(next);
+  save();
+  const row = document.getElementById(`row-${i}-${k}`);
+  if(row){
+    const inp = row.querySelectorAll("input")[field === "w" ? 0 : 1];
+    if(inp) inp.value = next;
+  }
+  buzz(8);
+}
+function toggleSet(i,k){
+  const s = sessionFor(CUR), e = CUR.ex[i], set = s.sets[i][k];
+  set.d = !set.d;
+  if(set.d){
+    const last = prevFor(e.n, 1)[0];
+    const ls = last && last.sets[k];
+    if(set.r === "") set.r = String(ls && ls.r !== "" && ls.r != null ? ls.r : e.lo);
+    if(set.w === "" && ls && ls.w !== "" && ls.w != null) set.w = String(ls.w);
+    buzz(35);
+    startRest(e.rest, e.n);
+    if(s.sets[i].every(x => x.d) && i + 1 < CUR.ex.length) OPEN = i + 1;
+  }else buzz(12);
+  save();
+  renderSession();
+}
+function askReset(){
+  showModal("Start fresh?",
+    `<div class="mtxt">This clears every tick, weight and rep for <b>${CUR.name}</b>.
+     Sessions already saved to your history are not touched.</div>`,
+    [{t:"Cancel", cls:"", fn:closeModal},
+     {t:"Clear it", cls:"bad", fn:() => {
+        DB.active[CUR.id] = blank(CUR); save(); OPEN = 0;
+        closeModal(); renderSession(); toast("Session reset");
+     }}]);
+}
+
+function finishSession(){
+  const s = sessionFor(CUR), p = dayProgress(CUR);
+  if(!p.done){ toast("Tick at least one set first"); return; }
+
+  const ex = {};
+  let vol = 0, reps = 0;
+  CUR.ex.forEach((e,i) => {
+    const done = s.sets[i].filter(x => x.d).map(x => ({w:x.w, r:x.r}));
+    if(!done.length) return;
+    ex[e.n] = done;
+    done.forEach(x => {
+      const r = parseFloat(x.r) || 0, w = parseFloat(x.w) || 0;
+      reps += r;
+      if(e.unit !== "sec") vol += r * w;
+    });
+  });
+
+  showModal("Session done 💪",
+    `<div class="stats">
+       <div class="stat"><b>${p.done}</b><small>sets</small></div>
+       <div class="stat"><b>${reps}</b><small>reps</small></div>
+       <div class="stat"><b>${Math.round(vol).toLocaleString()}</b><small>kg volume</small></div>
+     </div>
+     <div class="mtxt">Saves to your log so next week you can see exactly what you lifted today,
+       and resets <b>${CUR.name}</b> for the next round.</div>`,
+    [{t:"Not yet", cls:"", fn:closeModal},
+     {t:"Save session", cls:"go", fn:() => {
+        const ts = Date.now();
+        DB.history.unshift({
+          id: CUR.id + "-" + s.date + "-" + ts,
+          dayId: CUR.id, name: CUR.name, day: CUR.day, c: CUR.c,
+          date: s.date, ts, ex, sets: p.done, total: p.total, reps, vol: Math.round(vol)
+        });
+        DB.active[CUR.id] = blank(CUR);
+        save(); closeModal(); go("home");
+        toast("Saved · " + DB.history.length + " sessions logged");
+     }}]);
+}
+
+/* =========================================================
+   7. REST TIMER
+   ========================================================= */
+let rT = null, rLeft = 0, rTotal = 0;
+const restEl = document.getElementById("rest");
+function fmt(sec){ const m = Math.floor(sec/60), s = sec % 60; return m ? `${m}:${String(s).padStart(2,"0")}` : `${s}s`; }
+function startRest(sec, label){
+  clearInterval(rT);
+  rLeft = sec; rTotal = sec;
+  document.getElementById("rFor").textContent = label || "";
+  restEl.classList.add("on"); restEl.classList.remove("ding");
+  document.body.classList.add("resting");
+  paintRest();
+  rT = setInterval(() => {
+    rLeft--;
+    if(rLeft <= 0){
+      clearInterval(rT); rLeft = 0; paintRest();
+      restEl.classList.add("ding"); beep(); buzz([120,80,120]);
+      setTimeout(() => { if(rLeft === 0) stopRest(); }, 6000);
+    }else paintRest();
+  }, 1000);
+}
+function paintRest(){
+  document.getElementById("rTime").textContent = fmt(rLeft);
+  document.getElementById("rBar").style.width = rTotal ? (rLeft/rTotal*100) + "%" : "0%";
+}
+function addRest(n){ rLeft += n; rTotal = Math.max(rTotal, rLeft); restEl.classList.remove("ding"); paintRest(); }
+function stopRest(){
+  clearInterval(rT); rLeft = 0;
+  restEl.classList.remove("on","ding");
+  document.body.classList.remove("resting");
+}
+let AC = null;
+function beep(){
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state === "suspended") AC.resume();
+    [0,.22,.44].forEach(t => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.value = 880;
+      o.connect(g); g.connect(AC.destination);
+      const st = AC.currentTime + t;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.35, st + .02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + .18);
+      o.start(st); o.stop(st + .2);
+    });
+  }catch(e){}
+}
+function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+document.addEventListener("touchstart", function unlock(){
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){}
+  document.removeEventListener("touchstart", unlock);
+}, {passive:true});
+
+/* =========================================================
+   8. WAKE LOCK
+   ========================================================= */
+let wake = null, wakeWanted = false;
+async function toggleWake(){
+  wakeWanted = !wakeWanted;
+  if(wakeWanted) await acquireWake(); else releaseWake();
+  document.getElementById("wakeBtn").style.opacity = wakeWanted ? "1" : ".45";
+  toast(wakeWanted ? "Screen stays on" : "Screen can sleep");
+}
+async function acquireWake(){
+  try{ if("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); }catch(e){}
+}
+function releaseWake(){ try{ if(wake){ wake.release(); wake = null; } }catch(e){} }
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && wakeWanted && !wake) acquireWake();
+});
+document.getElementById("wakeBtn").style.opacity = ".45";
+
+/* =========================================================
+   9. VIDEO  (embedded data URI first, videos/ folder second)
+   ========================================================= */
+function dataURLtoBlobURL(d){
+  const comma = d.indexOf(",");
+  const semi  = d.indexOf(";");
+  const mime  = (semi > 5 && semi < comma) ? d.slice(5, semi) : "video/mp4";
+  const bin   = atob(d.slice(comma + 1));
+  const arr   = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([arr], {type:mime}));
+}
+function embeddedURL(group){
+  if(VID_URL[group]) return VID_URL[group];
+  if(!VID[group]) return null;
+  try{ return (VID_URL[group] = dataURLtoBlobURL(VID[group])); }
+  catch(e){ return null; }
+}
+function clipOf(name){
+  const c = DB.clips && DB.clips[name];
+  return (c && isFinite(c.s) && isFinite(c.e) && c.e > c.s) ? c : null;
+}
+function fmtT(t){
+  if(!isFinite(t)) return "0:00";
+  const m = Math.floor(t/60), s = t - m*60;
+  return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+}
+
+/* attach a source to a <video>, embedded first then the videos/ folder */
+function attachSource(v, group, onFail){
+  const emb = embeddedURL(group);
+  if(emb){ v.src = emb; v.load(); return; }
+  const files = VFILES[group] || [];
+  let idx = 0;
+  const tryNext = () => {
+    if(idx >= files.length){ if(onFail) onFail(files); return; }
+    v.src = "videos/" + encodeURIComponent(files[idx++]);
+    v.load();
+  };
+  v.addEventListener("error", tryNext);
+  tryNext();
+}
+
+let clipWatch = null;                 /* timeupdate handler on the player */
+function openVideo(group, name){
+  const clip = clipOf(name);
+  const badge = clip
+    ? `<div class="clipbadge" style="margin-bottom:8px">▶ CLIP ${fmtT(clip.s)} – ${fmtT(clip.e)} · LOOPING</div>`
+    : "";
+  showModal(name, badge + `<video id="vp" controls playsinline preload="metadata"></video>`, []);
+  const v = document.getElementById("vp");
+
+  attachSource(v, group, files => {
+    document.getElementById("mBody").innerHTML =
+      `<div class="vfail">No video for this exercise yet.<br><br>
+        Open <b>⚙ Setup → Embed videos</b> and pick your mp4 files — then
+        <b>Save app file</b> to bake them in permanently.<br><br>
+        Or drop <code>${files[0] || group + ".mp4"}</code> into a
+        <code>videos</code> folder next to this file.</div>`;
+  });
+
+  if(clip){
+    v.addEventListener("loadedmetadata", () => { try{ v.currentTime = clip.s; }catch(e){} }, {once:true});
+    clipWatch = () => {
+      if(v.currentTime >= clip.e - 0.03 || v.currentTime < clip.s - 0.5){
+        try{ v.currentTime = clip.s; v.play(); }catch(e){}
+      }
+    };
+    v.addEventListener("timeupdate", clipWatch);
+    const full = document.createElement("button");
+    full.textContent = "Play whole video";
+    full.className = "";
+    const bx = document.getElementById("mBtns");
+    bx.style.display = "flex";
+    bx.innerHTML = "";
+    full.onclick = () => {
+      v.removeEventListener("timeupdate", clipWatch); clipWatch = null;
+      bx.style.display = "none"; 
+      const b = document.querySelector("#mBody .clipbadge");
+      if(b) b.remove();
+      v.play();
+    };
+    bx.appendChild(full);
+  }
+}
+
+/* =========================================================
+   9b. CLIP EDITOR
+   ========================================================= */
+let CG = null;                        /* group being trimmed */
+let previewOff = null;                 /* teardown for a row preview */
+
+function exUsing(group){
+  const out = [], seen = {};
+  DAYS.forEach(d => d.ex.forEach(e => {
+    if(e.v === group && !seen[e.n]){ seen[e.n] = 1; out.push(e); }
+  }));
+  return out;
+}
+function clipStats(){
+  const all = [], seen = {};
+  DAYS.forEach(d => d.ex.forEach(e => { if(!seen[e.n]){ seen[e.n]=1; all.push(e); } }));
+  return {total: all.length, set: all.filter(e => clipOf(e.n)).length};
+}
+
+function renderClips(){
+  const st = clipStats();
+  document.getElementById("cSub").textContent = `${st.set} of ${st.total} exercises trimmed`;
+  document.getElementById("cBar").style.width = (st.set / st.total * 100) + "%";
+
+  document.getElementById("clipGroups").innerHTML = VGROUPS.map(g => {
+    const list = exUsing(g);
+    const done = list.filter(e => clipOf(e.n)).length;
+    const has = !!VID[g];
+    return `<button class="chip${CG === g ? " on":""}${has ? "":" empty"}" onclick="pickGroup('${g}')">
+              ${VLABEL[g]}<span class="n">${done}/${list.length}</span></button>`;
+  }).join("");
+
+  document.getElementById("clipHelp").innerHTML = CG
+    ? `<b>How to trim.</b> Scrub the video to where <b>${VLABEL[CG]}</b>'s first exercise begins and
+       tap <b>Start</b> on its row. Scrub to where it ends and tap <b>End</b>. Use ▶ to check it,
+       then move to the next exercise. Ranges save straight away — bake them in with
+       <b>Save app file</b> when you're done.`
+    : `Pick a video above to start trimming.`;
+
+  renderClipRows();
+  renderTimeline();
+}
+
+function renderTimeline(){
+  const tl = document.getElementById("clipTL");
+  const v  = document.getElementById("clipVid");
+  if(!CG || !isFinite(v.duration) || !v.duration){ tl.innerHTML = `<div class="hint">timeline appears once the video loads</div>`; return; }
+  const list = exUsing(CG);
+  let html = "";
+  list.forEach((e,i) => {
+    const c = clipOf(e.n);
+    if(!c) return;
+    const L = Math.max(0, c.s / v.duration * 100);
+    const W = Math.max(1.5, (c.e - c.s) / v.duration * 100);
+    html += `<div class="seg" style="left:${L}%;width:${W}%" title="${e.n}">${i+1}</div>`;
+  });
+  if(!html) html = `<div class="hint">no ranges marked yet — scrub, then tap Start / End below</div>`;
+  tl.innerHTML = html + `<div class="ph" id="clipPH" style="left:0"></div>`;
+  movePlayhead();
+}
+function movePlayhead(){
+  const v = document.getElementById("clipVid");
+  const ph = document.getElementById("clipPH");
+  if(ph && isFinite(v.duration) && v.duration) ph.style.left = (v.currentTime / v.duration * 100) + "%";
+}
+
+function pickGroup(g){
+  CG = g;
+  const v = document.getElementById("clipVid");
+  stopPreview();
+  if(VID[g] || (VFILES[g] || []).length){
+    attachSource(v, g, () => toast("No video loaded for " + VLABEL[g]));
+  }
+  renderClips();
+}
+
+function renderClipRows(){
+  const host = document.getElementById("clipRows");
+  if(!CG){ host.innerHTML = ""; return; }
+  if(!VID[CG]){
+    host.innerHTML = `<div class="warn">No <b>${VLABEL[CG]}</b> video embedded yet.
+      Add it under <b>⚙ Setup → Embed videos</b> first.</div>`;
+    return;
+  }
+  host.innerHTML = exUsing(CG).map(e => {
+    const c = clipOf(e.n);
+    const range = c
+      ? `<span class="rangechip">${fmtT(c.s)} – ${fmtT(c.e)}</span>`
+      : `<span class="rangechip none">whole video</span>`;
+    const n = esc(e.n);
+    return `
+    <div class="crow${c ? " set":""}">
+      <div class="crow-t">${e.n}<span class="sub">${e.f} · ${range}</span></div>
+      <div class="crow-b">
+        <button class="mark" onclick="markClip('${n}','s')">Start</button>
+        <button class="mark" onclick="markClip('${n}','e')">End</button>
+        <button class="play" onclick="previewClip('${n}')">▶</button>
+        <button class="clr" onclick="clearClip('${n}')">✕</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function markClip(name, which){
+  const v = document.getElementById("clipVid");
+  if(!isFinite(v.duration)){ toast("Video still loading"); return; }
+  const t = Math.max(0, Math.round(v.currentTime * 10) / 10);
+  DB.clips = DB.clips || {};
+  const c = DB.clips[name] || {s:0, e:v.duration};
+  if(which === "s"){
+    c.s = t;
+    if(!(c.e > c.s)) c.e = Math.min(v.duration, t + 20);
+  }else{
+    c.e = t;
+    if(!(c.e > c.s)) c.s = Math.max(0, t - 20);
+  }
+  DB.clips[name] = c;
+
+  /* exercises usually run back-to-back in one clip, so an End seeds the
+     next exercise's Start — halves the scrubbing */
+  let chained = "";
+  if(which === "e"){
+    const list = exUsing(CG);
+    const idx = list.findIndex(x => x.n === name);
+    const nxt = list[idx + 1];
+    if(nxt && !clipOf(nxt.n) && t < v.duration - 0.5){
+      DB.clips[nxt.n] = {s:t, e:v.duration};
+      chained = " → " + nxt.n + " starts here";
+    }
+  }
+  save();
+  renderClips();
+  toast((which === "s" ? "Start" : "End") + " " + fmtT(t) + chained);
+  buzz(20);
+}
+function clearClip(name){
+  if(DB.clips) delete DB.clips[name];
+  save(); renderClips(); toast("Cleared — plays whole video");
+}
+function nudge(d){
+  const v = document.getElementById("clipVid");
+  if(!isFinite(v.duration)) return;
+  v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + d));
+}
+function stopPreview(){
+  const v = document.getElementById("clipVid");
+  if(previewOff){ v.removeEventListener("timeupdate", previewOff); previewOff = null; }
+}
+function previewClip(name){
+  const v = document.getElementById("clipVid");
+  const c = clipOf(name);
+  stopPreview();
+  if(!c){ toast("Set a start and end first"); return; }
+  v.currentTime = c.s;
+  previewOff = () => {
+    if(v.currentTime >= c.e - 0.03){ v.currentTime = c.s; }
+  };
+  v.addEventListener("timeupdate", previewOff);
+  v.play().catch(() => {});
+  toast("Looping " + fmtT(c.s) + " – " + fmtT(c.e));
+}
+
+/* =========================================================
+   10. HISTORY
+   ========================================================= */
+function renderHistory(){
+  const h = DB.history;
+  document.getElementById("hSub").textContent = h.length ? h.length + " saved sessions" : "nothing saved yet";
+  if(!h.length){
+    document.getElementById("hStats").innerHTML = "";
+    document.getElementById("hList").innerHTML =
+      `<div class="empty">No sessions saved yet.<br>Finish a workout and tap <b>Finish session → Save</b>.</div>`;
+    return;
+  }
+  const sets = h.reduce((a,x) => a + (x.sets||0), 0);
+  const vol  = h.reduce((a,x) => a + (x.vol||0), 0);
+  document.getElementById("hStats").innerHTML =
+    `<div class="stats">
+       <div class="stat"><b>${h.length}</b><small>sessions</small></div>
+       <div class="stat"><b>${sets}</b><small>sets</small></div>
+       <div class="stat"><b>${(vol/1000).toFixed(1)}t</b><small>volume</small></div>
+     </div>`;
+  document.getElementById("hList").innerHTML = h.map(x => `
+    <button class="hrow" style="--c:${x.c || "#f59e0b"};width:100%;text-align:left" onclick="showSession('${x.id}')">
+      <div class="hd"><b>${x.name}</b><small>${longDate(x.date)} · ${x.sets}/${x.total} sets · ${x.reps} reps</small></div>
+      <div class="hv"><b>${(x.vol||0).toLocaleString()}</b>kg volume</div>
+    </button>`).join("");
+}
+function showSession(id){
+  const h = DB.history.find(x => x.id === id);
+  if(!h) return;
+  const rows = Object.keys(h.ex || {}).map(n =>
+    `<div class="prev-r"><span class="d" style="min-width:0;flex:1;color:var(--txt);font-weight:600">${n}</span></div>
+     <div class="prev-r"><span class="d"></span><span class="s">${fmtSets(h.ex[n])}</span></div>`).join("");
+  showModal(h.name,
+    `<div class="mtxt" style="margin-bottom:10px">${longDate(h.date)} · ${h.sets} sets · ${h.reps} reps · ${(h.vol||0).toLocaleString()} kg</div>
+     <div class="prev">${rows || "<div class='prev-none'>No detail stored.</div>"}</div>`,
+    [{t:"Close", cls:"", fn:closeModal},
+     {t:"Delete", cls:"bad", fn:() => {
+        DB.history = DB.history.filter(x => x.id !== id);
+        save(); closeModal(); renderHistory(); toast("Session deleted");
+     }}]);
+}
+
+/* =========================================================
+   11. SETUP — embed videos, save the app file
+   ========================================================= */
+const MB = 1048576;
+function fmtMB(bytes){ return (bytes / MB).toFixed(1) + " MB"; }
+function approxBytes(dataURI){ return Math.floor((dataURI.length - dataURI.indexOf(",") - 1) * 0.75); }
+
+function videoBytes(){
+  return VGROUPS.reduce((a,g) => a + (VID[g] ? approxBytes(VID[g]) : 0), 0);
+}
+function renderSetup(){
+  const have = VGROUPS.filter(g => VID[g]).length;
+  document.getElementById("uSub").textContent =
+    `${DB.history.length} sessions · ${have}/${VGROUPS.length} videos`;
+
+  document.getElementById("vMeter").style.width = (have / VGROUPS.length * 100) + "%";
+  document.getElementById("vidList").innerHTML = VGROUPS.map(g => {
+    const has = !!VID[g];
+    return `<div class="vrow${has ? "" : " miss"}">
+      <span class="st">${has ? "✅" : "○"}</span>
+      <span class="k">${VLABEL[g]}</span>
+      <span class="sz">${has ? fmtMB(approxBytes(VID[g])) : "not added"}</span>
+    </div>`;
+  }).join("");
+
+  const cs = clipStats();
+  document.getElementById("clipSummary").innerHTML =
+    `<div class="stats" style="margin:4px 0 14px">
+       <div class="stat"><b>${cs.set}</b><small>trimmed</small></div>
+       <div class="stat"><b>${cs.total - cs.set}</b><small>full video</small></div>
+       <div class="stat"><b>${cs.total}</b><small>exercises</small></div>
+     </div>`;
+
+  const vb = videoBytes();
+  document.getElementById("saveInfo").innerHTML =
+    `<div class="stats" style="margin:4px 0 14px">
+       <div class="stat"><b>${DB.history.length}</b><small>sessions</small></div>
+       <div class="stat"><b>${have}</b><small>videos</small></div>
+       <div class="stat"><b>${vb ? fmtMB(vb).replace(" MB","") : "0"}</b><small>MB of video</small></div>
+     </div>`;
+}
+
+/* --- match a picked filename to a muscle group --- */
+function matchGroup(filename){
+  const base = filename.replace(/\.[^.]+$/, "").toLowerCase();
+  const first = (base.match(/[a-z]+/) || [""])[0];
+  if(VGROUPS.indexOf(first) >= 0) return first;
+  if(first === "shoulders") return "shoulder";
+  for(let i=0;i<VGROUPS.length;i++) if(base.indexOf(VGROUPS[i]) >= 0) return VGROUPS[i];
+  return null;
+}
+
+function onVideoPick(files){
+  const list = Array.from(files || []);
+  if(!list.length) return;
+  let i = 0, added = 0;
+  const unmatched = [];
+  busy("Reading videos…", "");
+
+  const next = () => {
+    if(i >= list.length){
+      unbusy();
+      renderSetup();
+      let msg = `Added ${added} video${added === 1 ? "" : "s"}`;
+      if(unmatched.length) msg += ` · ${unmatched.length} unrecognised`;
+      toast(msg);
+      if(unmatched.length){
+        showModal("Couldn't place these",
+          `<div class="mtxt">These filenames didn't match a muscle group, so they were skipped:</div>
+           <div class="prev" style="margin-top:10px">${unmatched.map(n => `<div class="prev-r"><span class="s">${n}</span></div>`).join("")}</div>
+           <div class="mtxt" style="margin-top:10px">Rename them to one of:
+             <b>${VGROUPS.join(", ")}</b> — e.g. <b>chest.mp4</b> — and pick them again.</div>`,
+          [{t:"OK", cls:"go", fn:closeModal}]);
+      }else{
+        showModal("Videos loaded",
+          `<div class="mtxt">${added} video${added === 1 ? "" : "s"} are in memory now.<br><br>
+           They are <b>not saved yet</b>. Tap <b>Save app file</b> to bake them into a new
+           HTML file — that file is the one to put on your phone.</div>`,
+          [{t:"Later", cls:"", fn:closeModal},
+           {t:"Save app file", cls:"go", fn:() => { closeModal(); saveAppFile(); }}]);
+      }
+      return;
+    }
+    const f = list[i++];
+    busy("Reading videos…", `${i} of ${list.length} · ${f.name}`);
+    const g = matchGroup(f.name);
+    if(!g){ unmatched.push(f.name); return next(); }
+    const fr = new FileReader();
+    fr.onload = () => {
+      VID[g] = fr.result;
+      if(VID_URL[g]){ try{ URL.revokeObjectURL(VID_URL[g]); }catch(e){} delete VID_URL[g]; }
+      added++; next();
+    };
+    fr.onerror = () => { unmatched.push(f.name + " (unreadable)"); next(); };
+    fr.readAsDataURL(f);
+  };
+  next();
+}
+
+/* --- rebuild this whole page as a file, with data + videos inside --- */
+function buildFileHTML(){
+  const dataTag = document.getElementById("gymData");
+  const vidTag  = document.getElementById("gymVideos");
+  const prevData = dataTag.textContent, prevVid = vidTag.textContent;
+
+  DB.updated = Date.now();
+  dataTag.textContent = safeJSON(payload());
+  vidTag.textContent  = safeJSON(VID);
+
+  /* blank out rendered DOM so the saved file starts clean on Home */
+  const dyn = ["dayList","exList","sBanner","sNote","hStats","hList","vidList","saveInfo",
+               "mBody","mBtns","clipGroups","clipRows","clipHelp","clipSummary","clipTL"];
+  const keep = dyn.map(id => { const el = document.getElementById(id); const h = el.innerHTML; el.innerHTML = ""; return [el,h]; });
+  const bodyCls = document.body.className;
+  const onScreen = [];
+  document.querySelectorAll(".screen").forEach(s => { onScreen.push([s, s.className]); s.className = "screen"; });
+  document.getElementById("home").className = "screen on";
+  /* transient overlays must never be frozen into the saved file */
+  const transient = [["modal","modal"], ["rest","rest"], ["busy","busy"], ["toast","toast"]];
+  const transCls = transient.map(([id, base]) => {
+    const el = document.getElementById(id);
+    const c = el.className; el.className = base; return [el, c];
+  });
+  document.body.className = "";
+
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+  /* put the live page back exactly as it was */
+  keep.forEach(([el,h]) => el.innerHTML = h);
+  onScreen.forEach(([s,c]) => s.className = c);
+  document.body.className = bodyCls;
+  transCls.forEach(([el,c]) => el.className = c);
+  dataTag.textContent = prevData;
+  vidTag.textContent  = prevVid;
+  return html;
+}
+
+async function saveAppFile(){
+  busy("Building your file…", "Packing videos and training log");
+  await new Promise(r => setTimeout(r, 60));
+  let html;
+  try{ html = buildFileHTML(); }
+  catch(e){ unbusy(); toast("Build failed: " + e.message); return; }
+
+  const blob = new Blob([html], {type:"text/html"});
+  const size = fmtMB(blob.size);
+  const name = "gym-plan.html";
+
+  /* Chrome on desktop can overwrite the file in place; phones fall back to a download */
+  if(window.showSaveFilePicker){
+    try{
+      const fh = await window.showSaveFilePicker({
+        suggestedName: name,
+        types:[{description:"HTML", accept:{"text/html":[".html"]}}]
+      });
+      const ws = await fh.createWritable();
+      await ws.write(blob); await ws.close();
+      unbusy(); toast("Saved · " + size);
+      return;
+    }catch(e){
+      if(e && e.name === "AbortError"){ unbusy(); return; }   /* user cancelled */
+      /* anything else: fall through to download */
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  unbusy();
+  showModal("File saved · " + size,
+    `<div class="mtxt"><b>gym-plan.html</b> is in your Downloads, with your videos and
+      all ${DB.history.length} logged session${DB.history.length === 1 ? "" : "s"} inside it.<br><br>
+      Replace your old copy with this one — then open <i>that</i> file from now on so your
+      log keeps building up in it.</div>`,
+    [{t:"Got it", cls:"go", fn:closeModal}]);
+}
+
+function pauseClipVid(){
+  const v = document.getElementById("clipVid");
+  if(v){ try{ v.pause(); }catch(e){} }
+  stopPreview();
+}
+
+/* pull videos + log + clip ranges out of a previously saved gym-plan.html */
+function importAppFile(file){
+  if(!file) return;
+  busy("Reading that file…", file.name);
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const txt = fr.result;
+      const vm = txt.match(/<script id="gymVideos"[^>]*>([\s\S]*?)<\/script>/);
+      const dm = txt.match(/<script id="gymData"[^>]*>([\s\S]*?)<\/script>/);
+      if(!vm && !dm){ unbusy(); toast("That doesn't look like a gym-plan file"); return; }
+
+      let vAdded = 0;
+      if(vm){
+        const inc = JSON.parse(vm[1].trim() || "{}");
+        Object.keys(inc).forEach(g => {
+          if(VGROUPS.indexOf(g) < 0 || !inc[g]) return;
+          VID[g] = inc[g];
+          if(VID_URL[g]){ try{ URL.revokeObjectURL(VID_URL[g]); }catch(e){} delete VID_URL[g]; }
+          vAdded++;
+        });
+      }
+      let sBefore = DB.history.length;
+      if(dm){
+        const inc = JSON.parse(dm[1].trim() || "{}");
+        DB = mergeDB(DB, inc);
+      }
+      save(); unbusy(); renderSetup();
+      showModal("Brought it in",
+        `<div class="mtxt">Pulled <b>${vAdded} video${vAdded === 1 ? "" : "s"}</b> and
+          <b>${DB.history.length - sBefore} new session${DB.history.length - sBefore === 1 ? "" : "s"}</b>
+          out of that file, along with any clip ranges it had.<br><br>
+          Tap <b>Save app file</b> to write them into a fresh copy.</div>`,
+        [{t:"Later", cls:"", fn:closeModal},
+         {t:"Save app file", cls:"go", fn:() => { closeModal(); saveAppFile(); }}]);
+    }catch(e){ unbusy(); toast("Couldn't read that file: " + e.message); }
+  };
+  fr.onerror = () => { unbusy(); toast("Couldn't read that file"); };
+  fr.readAsText(file);
+}
+
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(payload(), null, 2)],
+                        {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "gym-log-" + todayStr() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Log exported");
+}
+function importJSON(file){
+  if(!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const inc = JSON.parse(fr.result);
+      const before = DB.history.length;
+      DB = mergeDB(DB, inc);
+      save(); renderSetup();
+      toast(`Merged · ${DB.history.length - before} new sessions`);
+    }catch(e){ toast("That file isn't a valid log"); }
+  };
+  fr.readAsText(file);
+}
+function wipeAll(){
+  showModal("Erase everything?",
+    `<div class="mtxt">Deletes all <b>${DB.history.length}</b> saved sessions and any session in
+      progress, from this browser. Cannot be undone.</div>`,
+    [{t:"Cancel", cls:"", fn:closeModal},
+     {t:"Erase", cls:"bad", fn:() => {
+        DB = emptyDB(); DB.updated = Date.now();
+        try{ localStorage.removeItem(LS_KEY); }catch(e){}
+        save(); closeModal(); renderSetup(); toast("History erased");
+     }}]);
+}
+
+/* =========================================================
+   12. MODAL / TOAST / BUSY
+   ========================================================= */
+const modal = document.getElementById("modal");
+function showModal(title, html, btns){
+  document.getElementById("mTitle").textContent = title;
+  document.getElementById("mBody").innerHTML = html;
+  const bx = document.getElementById("mBtns");
+  bx.innerHTML = "";
+  (btns||[]).forEach(b => {
+    const el = document.createElement("button");
+    el.textContent = b.t; el.className = b.cls; el.onclick = b.fn;
+    bx.appendChild(el);
+  });
+  bx.style.display = (btns && btns.length) ? "flex" : "none";
+  modal.classList.add("on");
+}
+function closeModal(){
+  const v = document.getElementById("vp");
+  if(v){ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} }
+  modal.classList.remove("on");
+}
+function closeModalIfOpen(){ if(modal.classList.contains("on")){ closeModal(); return true; } return false; }
+
+let tT = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2400);
+}
+function busy(title, sub){
+  document.getElementById("busyT").textContent = title;
+  document.getElementById("busyS").textContent = sub || "";
+  document.getElementById("busy").classList.add("on");
+}
+function unbusy(){ document.getElementById("busy").classList.remove("on"); }
+function esc(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+
+/* live playhead readout in the clip editor */
+(function(){
+  const v = document.getElementById("clipVid");
+  const t = document.getElementById("clipT");
+  const paint = () => { t.textContent = fmtT(v.currentTime || 0); movePlayhead(); };
+  v.addEventListener("timeupdate", paint);
+  v.addEventListener("seeked", paint);
+  v.addEventListener("loadedmetadata", () => { paint(); renderTimeline(); });
+  /* tap the timeline to seek there */
+  document.getElementById("clipTL").addEventListener("click", ev => {
+    if(!isFinite(v.duration) || !v.duration) return;
+    const r = ev.currentTarget.getBoundingClientRect();
+    v.currentTime = Math.min(v.duration, Math.max(0, (ev.clientX - r.left) / r.width * v.duration));
+  });
+})();
+
+renderHome();
+</script>
+</body>
+</html>
